@@ -22,7 +22,7 @@ HeySiri 是一份 **純 UIKit** 的 iOS 參考範例，用來說明既有 UIKit 
 | iOS SDK | **27.2** | **27.3** |
 | 用途 | 27.2 fallback 可編譯 | 編譯真正的 27.3 Siri AI API |
 
-GitHub Actions 會在 push / pull request 時，用 Xcode 27.3 產生專案並開啟 `HEYSIRI_SIRI_AI_SDK`，編譯 `@AppIntent(.tool)`、`@AppEntity(.generable)`、`CardSnippet` 等 27.3 API。同一條 workflow 也會用 Xcode 27.2 再編一次 fallback。CI 只能證明 **編譯通過**；Siri 是否真的呼叫 Tool、朗讀卡片或跳出驗證，仍需要 iOS 27.3 實機。
+GitHub Actions 會在 push / pull request 時，用 Xcode 27.3 產生專案並開啟 `HEYSIRI_SIRI_AI_SDK`，編譯 `@AppIntent(.tool)`、`@AppEntity(.generable)`、`CardSnippet` 等 27.3 API。同一條 workflow 也會用 Xcode 27.2 再編一次 fallback。目前 `xcode-27` runner 映像 `20261216.0451.1` 有 iOS 27.3 SDK，但沒有預裝 iOS 27.3 Simulator runtime，因此 27.3 建置使用 `generic/platform=iOS Simulator` 搭配 `iphonesimulator27.3`。CI 只能證明 **編譯通過**；Siri 是否真的呼叫 Tool、朗讀卡片或跳出驗證，仍需要 iOS 27.3 實機。
 
 Apple 文件寫明，下列 API 屬於 **iOS 27.3+ / Xcode 27.3+**：
 
