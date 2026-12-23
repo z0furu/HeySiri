@@ -1,5 +1,7 @@
 # HeySiri
 
+[![iOS Build](https://github.com/z0furu/HeySiri/actions/workflows/ios-build.yml/badge.svg)](https://github.com/z0furu/HeySiri/actions/workflows/ios-build.yml)
+
 HeySiri 是一份 **純 UIKit** 的 iOS 參考範例，用來說明既有 UIKit App 能如何接到 **iOS 27.3 Siri AI Developer Preview**（建立在 App Intents 之上）。介面、種子資料、測試語句與本文件皆使用 **繁體中文（zh-TW）**。
 
 目標讀者是已經有 UIKit 專案的工程師：看完應能判斷每一項能力的整合點、邊界，以及哪些程式可以原樣搬到其他 App。
@@ -12,13 +14,15 @@ HeySiri 是一份 **純 UIKit** 的 iOS 參考範例，用來說明既有 UIKit 
 
 ## 建置環境（請先讀）
 
-本倉庫在撰寫與驗證時，這台機器的工具鏈是：
+本機撰寫環境與 GitHub Actions 驗證環境如下：
 
-| 項目 | 實際版本 |
-| --- | --- |
-| Xcode | **27.2**（27B52） |
-| iOS SDK | **27.2** |
-| iOS Simulator runtime | 27.2、26.5 |
+| 項目 | 本機撰寫環境 | GitHub Actions（`xcode-27`） |
+| --- | --- | --- |
+| Xcode | **27.2**（27B52） | **27.3**（27C47），路徑 `/Applications/Xcode_27.3.app` |
+| iOS SDK | **27.2** | **27.3** |
+| 用途 | 27.2 fallback 可編譯 | 編譯真正的 27.3 Siri AI API |
+
+GitHub Actions 會在 push / pull request 時，用 Xcode 27.3 產生專案並開啟 `HEYSIRI_SIRI_AI_SDK`，編譯 `@AppIntent(.tool)`、`@AppEntity(.generable)`、`CardSnippet` 等 27.3 API。同一條 workflow 也會用 Xcode 27.2 再編一次 fallback。CI 只能證明 **編譯通過**；Siri 是否真的呼叫 Tool、朗讀卡片或跳出驗證，仍需要 iOS 27.3 實機。
 
 Apple 文件寫明，下列 API 屬於 **iOS 27.3+ / Xcode 27.3+**：
 
