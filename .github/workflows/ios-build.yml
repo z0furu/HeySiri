@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-build-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: heysiri-ios-build
+  cancel-in-progress: false
 
 jobs:
   build:
