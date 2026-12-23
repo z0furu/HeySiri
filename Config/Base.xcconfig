@@ -1,0 +1,4 @@
+// Shared build settings for HeySiri.
+SWIFT_VERSION = 6.0
+IPHONEOS_DEPLOYMENT_TARGET = 27.2
+TARGETED_DEVICE_FAMILY = 1

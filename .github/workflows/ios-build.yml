@@ -1,0 +1,200 @@
+name: iOS Build
+
+on:
+  push:
+    branches:
+      - main
+      - cursor/heysiri-uikit-siri-ai-b8f6
+  pull_request:
+    branches:
+      - main
+      - cursor/heysiri-uikit-siri-ai-b8f6
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heysiri-ios-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build iOS 27.3 and 27.2
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 27.3
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Installed Xcode apps:"
+          ls -d /Applications/Xcode_27* /Applications/Xcode.app 2>/dev/null || true
+
+          CANDIDATES=(
+            "/Applications/Xcode_27.3.app/Contents/Developer"
+            "/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer"
+            "/Applications/Xcode_27.3.0.app/Contents/Developer"
+          )
+
+          SELECTED=""
+          for candidate in "${CANDIDATES[@]}"; do
+            if [[ -d "$candidate" ]]; then
+              SELECTED="$candidate"
+              break
+            fi
+          done
+
+          if [[ -z "$SELECTED" ]]; then
+            echo "Preferred Xcode 27.3 path was not found. Searching /Applications/Xcode_27*."
+            while IFS= read -r app; do
+              version="$("$app/Contents/Developer/usr/bin/xcodebuild" -version | awk 'NR==1 { print $2 }')"
+              echo "Found $app ($version)"
+              if [[ "$version" == 27.3* ]]; then
+                SELECTED="$app/Contents/Developer"
+                break
+              fi
+            done < <(ls -d /Applications/Xcode_27*.app 2>/dev/null || true)
+          fi
+
+          if [[ -z "$SELECTED" ]]; then
+            echo "Xcode 27.3 was not found on this runner."
+            exit 1
+          fi
+
+          echo "DEVELOPER_DIR=$SELECTED"
+          echo "DEVELOPER_DIR=$SELECTED" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR="$SELECTED"
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Install XcodeGen
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Inspect AppIntents 27.3 symbols
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          IFACE="$SDK/System/Library/Frameworks/AppIntents.framework/Modules/AppIntents.swiftmodule/arm64-apple-ios-simulator.swiftinterface"
+          echo "SDK=$SDK"
+          echo "Interface=$IFACE"
+          if [[ ! -f "$IFACE" ]]; then
+            echo "AppIntents swiftinterface not found"
+            exit 1
+          fi
+          grep -n -E "ToolIntent|GenerableEntity|SnippetRepresentableEntity|CardSnippet|IntentAuthenticationPolicy|generable|tool" "$IFACE" | head -80 || true
+
+      - name: Generate project with Siri AI APIs
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./Scripts/generate-project.sh
+          ./Scripts/generate-project.sh
+          echo "----- Config/SDK.xcconfig -----"
+          cat Config/SDK.xcconfig
+          grep -q "SWIFT_ACTIVE_COMPILATION_CONDITIONS = .*HEYSIRI_SIRI_AI_SDK" Config/SDK.xcconfig
+
+      - name: Resolve iOS 27.3 simulator destination
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "----- runtimes -----"
+          xcrun simctl list runtimes
+          echo "----- devices -----"
+          xcrun simctl list devices available
+
+          RUNTIME_ID="$(xcrun simctl list runtimes | awk '/iOS 27\.3/ { print $NF; exit }' | tr -d '()')"
+          if [[ -z "${RUNTIME_ID}" ]]; then
+            echo "iOS 27.3 simulator runtime is not installed. Available runtimes are listed above."
+            echo "DESTINATION_27_3=generic/platform=iOS Simulator" >> "$GITHUB_ENV"
+            echo "Using generic iOS Simulator destination with the 27.3 SDK."
+            exit 0
+          fi
+
+          DEVICE_NAME="$(xcrun simctl list devices available | awk '
+            /iOS 27\.3/ { in_runtime=1; next }
+            /^-- / { in_runtime=0 }
+            in_runtime && /iPhone/ {
+              sub(/^[[:space:]]+/, "", $0)
+              sub(/ \(.*/, "", $0)
+              print
+              exit
+            }
+          ')"
+
+          if [[ -z "${DEVICE_NAME}" ]]; then
+            DEVICE_NAME="iPhone 18 Pro"
+            echo "Creating $DEVICE_NAME on $RUNTIME_ID"
+            xcrun simctl create "$DEVICE_NAME" "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro" "$RUNTIME_ID" || \
+              xcrun simctl create "$DEVICE_NAME" "iPhone 18 Pro" "$RUNTIME_ID"
+          fi
+
+          echo "DESTINATION_27_3=platform=iOS Simulator,name=${DEVICE_NAME},OS=27.3" >> "$GITHUB_ENV"
+          echo "Using destination platform=iOS Simulator,name=${DEVICE_NAME},OS=27.3"
+
+      - name: Build for iOS 27.3 Simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Building with destination: ${DESTINATION_27_3}"
+          xcodebuild \
+            -project HeySiri.xcodeproj \
+            -scheme HeySiri \
+            -destination "${DESTINATION_27_3}" \
+            -sdk iphonesimulator \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            IPHONEOS_DEPLOYMENT_TARGET=27.3 \
+            build
+
+      - name: Select Xcode 27.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          SELECTED="/Applications/Xcode_27.2.app/Contents/Developer"
+          if [[ ! -d "$SELECTED" ]]; then
+            echo "Xcode 27.2 was not found at $SELECTED"
+            ls -d /Applications/Xcode_27* || true
+            exit 1
+          fi
+          echo "DEVELOPER_DIR=$SELECTED"
+          echo "DEVELOPER_DIR=$SELECTED" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR="$SELECTED"
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Generate project with 27.2 fallbacks
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./Scripts/generate-project.sh
+          cat Config/SDK.xcconfig
+          if grep -q "SWIFT_ACTIVE_COMPILATION_CONDITIONS = .*HEYSIRI_SIRI_AI_SDK" Config/SDK.xcconfig; then
+            echo "27.2 build unexpectedly enabled HEYSIRI_SIRI_AI_SDK"
+            exit 1
+          fi
+
+      - name: Build for iOS 27.2 Simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project HeySiri.xcodeproj \
+            -scheme HeySiri \
+            -destination "platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2" \
+            -sdk iphonesimulator \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            IPHONEOS_DEPLOYMENT_TARGET=27.2 \
+            build
