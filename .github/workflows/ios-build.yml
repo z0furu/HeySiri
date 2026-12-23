@@ -101,7 +101,7 @@ jobs:
           ./Scripts/generate-project.sh
           echo "----- Config/SDK.xcconfig -----"
           cat Config/SDK.xcconfig
-          grep -q "HEYSIRI_SIRI_AI_SDK" Config/SDK.xcconfig
+          grep -q "SWIFT_ACTIVE_COMPILATION_CONDITIONS = .*HEYSIRI_SIRI_AI_SDK" Config/SDK.xcconfig
 
       - name: Resolve iOS 27.3 simulator destination
         shell: bash
@@ -179,7 +179,7 @@ jobs:
           set -euo pipefail
           ./Scripts/generate-project.sh
           cat Config/SDK.xcconfig
-          if grep -q "HEYSIRI_SIRI_AI_SDK" Config/SDK.xcconfig; then
+          if grep -q "SWIFT_ACTIVE_COMPILATION_CONDITIONS = .*HEYSIRI_SIRI_AI_SDK" Config/SDK.xcconfig; then
             echo "27.2 build unexpectedly enabled HEYSIRI_SIRI_AI_SDK"
             exit 1
           fi
