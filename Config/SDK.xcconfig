@@ -2,4 +2,5 @@
 // Xcode 27.2, iOS Simulator SDK 27.2
 // GitHub Actions selects Xcode 27.3 and regenerates this file with HEYSIRI_SIRI_AI_SDK.
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited)
+IPHONEOS_DEPLOYMENT_TARGET = 27.2
 HEYSIRI_COMPILED_SDK = 27.2

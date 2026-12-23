@@ -26,8 +26,10 @@ fi
   echo "// GitHub Actions selects Xcode 27.3 and regenerates this file with HEYSIRI_SIRI_AI_SDK."
   if [[ "$ENABLE_SIRI_AI" -eq 1 ]]; then
     echo "SWIFT_ACTIVE_COMPILATION_CONDITIONS = \$(inherited) HEYSIRI_SIRI_AI_SDK"
+    echo "IPHONEOS_DEPLOYMENT_TARGET = 27.3"
   else
     echo "SWIFT_ACTIVE_COMPILATION_CONDITIONS = \$(inherited)"
+    echo "IPHONEOS_DEPLOYMENT_TARGET = 27.2"
   fi
   echo "HEYSIRI_COMPILED_SDK = ${SDK_VERSION}"
 } > Config/SDK.xcconfig
