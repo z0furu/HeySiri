@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - codex/simulator-ui
       - cursor/heysiri-uikit-siri-ai-b8f6
   pull_request:
     branches:
@@ -157,6 +158,12 @@ jobs:
             IPHONEOS_DEPLOYMENT_TARGET=27.3 \
             build
 
+      - name: Test UI on iOS 27.3
+        id: ui273
+        continue-on-error: true
+        timeout-minutes: 12
+        run: bash Scripts/test-ui.sh 27.3 "${DESTINATION_27_3}"
+
       - name: Select Xcode 27.2
         shell: bash
         run: |
@@ -198,3 +205,21 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             IPHONEOS_DEPLOYMENT_TARGET=27.2 \
             build
+
+      - name: Test UI on iOS 27.2
+        id: ui272
+        continue-on-error: true
+        timeout-minutes: 12
+        run: bash Scripts/test-ui.sh 27.2 "platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2"
+
+      - name: Upload screenshots, test results and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HeySiri-UI-${{ github.run_attempt }}
+          path: build/ui-*/
+          retention-days: 7
+
+      - name: Check UI test outcomes
+        if: always() && (steps.ui273.outcome == 'failure' || steps.ui272.outcome == 'failure')
+        run: exit 1

@@ -27,6 +27,7 @@ final class HomeViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
+        cell.accessibilityIdentifier = indexPath.section == 0 ? "buildStatus" : "capability.\(items[indexPath.row].id)"
         var content = cell.defaultContentConfiguration()
         if indexPath.section == 0 {
             content.text = SDKSupport.isSiriAIDeveloperPreviewCompiled ? "已編譯 27.3 Siri AI API" : "目前以 iOS 27.2 SDK 建置"
